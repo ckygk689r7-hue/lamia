@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lamia | لمياء</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background:#0A0B14; color:#F5F4FA; font-family:system-ui,-apple-system,sans-serif; margin:0; }
+    .card { background:#171522; border:1px solid rgba(255,255,255,.08); border-radius:20px; }
+    .accent { background:#01E2D6; color:#0A0B14; }
+  </style>
+</head>
+<body class="min-h-screen p-4 flex items-center justify-center">
+  <div id="gate" class="card w-full max-w-md p-6 text-center space-y-4">
+    <div class="w-14 h-14 mx-auto rounded-2xl bg-[#1C172F] text-[#01E2D6] flex items-center justify-center text-2xl font-black">L</div>
+    <h1 class="text-2xl font-extrabold">Lamia | لمياء</h1>
+    <p class="text-sm text-[#A5A5B5]">ادخل باسم مستعار وابدأ المحادثة أو الألعاب فوراً.</p>
+    <input id="nameInput" type="text" placeholder="الاسم المستعار" class="w-full px-4 py-3 rounded-xl bg-[#0A0B14] border border-white/10 text-sm outline-none" />
+    <label class="flex items-center gap-2 text-xs text-[#A5A5B5] text-right">
+      <input id="ageCheck" type="checkbox" class="accent-[#01E2D6]" />
+      <span>أؤكد أن عمري 18 عاماً أو أكثر.</span>
+    </label>
+    <button onclick="enterApp()" class="accent w-full py-3 rounded-xl font-extrabold text-sm">دخول</button>
+    <p id="err" class="text-xs text-red-400 hidden"></p>
+  </div>
+
+  <div id="app" class="hidden w-full max-w-3xl space-y-4">
+    <div class="card p-4 flex items-center justify-between">
+      <div>
+        <div class="font-extrabold">Lamia <span class="text-[#01E2D6] text-xs">| لمياء</span></div>
+        <div id="userBadge" class="text-xs text-[#A5A5B5]"></div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="showSection('chat')" class="px-3 py-2 rounded-xl bg-[#1C172F] text-xs font-bold">عشوائي</button>
+        <button onclick="showSection('games')" class="px-3 py-2 rounded-xl bg-[#1C172F] text-xs font-bold">الألعاب</button>
+      </div>
+    </div>
+
+    <div id="sec-chat" class="card p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold">المحادثة العشوائية</h2>
+        <button onclick="findPartner()" class="accent px-3 py-1.5 rounded-xl text-xs font-bold">شخص آخر</button>
+      </div>
+      <div id="chatLog" class="h-60 overflow-y-auto p-3 rounded-xl bg-[#0A0B14] space-y-2 text-sm">
+        <div class="text-[#A5A5B5] text-xs">اضغط «شخص آخر» للبدء.</div>
+      </div>
+      <form onsubmit="sendMsg(event)" class="flex gap-2">
+        <input id="msgInput" class="flex-1 px-3 py-2.5 rounded-xl bg-[#0A0B14] border border-white/10 text-sm outline-none" placeholder="اكتب رسالة..." />
+        <button class="accent px-4 py-2.5 rounded-xl text-sm font-bold">إرسال</button>
+      </form>
+    </div>
+
+    <div id="sec-games" class="card p-5 space-y-4 hidden">
+      <h2 class="font-bold">لعبة XO</h2>
+      <div id="board" class="grid grid-cols-3 gap-2 max-w-[220px]"></div>
+      <div id="gameStatus" class="text-sm text-[#01E2D6]"></div>
+      <button onclick="initBoard()" class="px-4 py-2 rounded-xl bg-[#1C172F] text-xs font-bold">إعادة اللعب</button>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = JSON.parse(localStorage.getItem('lamia_u') || 'null');
+    let board = Array(9).fill(''), turn = 'X';
+
+    function enterApp() {
+      const name = document.getElementById('nameInput').value.trim();
+      const age = document.getElementById('ageCheck').checked;
+      const err = document.getElementById('err');
+      if (!name || !age) { err.textContent = 'اكتب اسماً وأكد العمر (+18).'; err.classList.remove('hidden'); return; }
+      currentUser = { name, id: 'LM-' + Math.floor(1000 + Math.random() * 9000) };
+      localStorage.setItem('lamia_u', JSON.stringify(currentUser));
+      boot();
+    }
+    function boot() {
+      document.getElementById('gate').classList.add('hidden');
+      document.getElementById('app').classList.remove('hidden');
+      document.getElementById('userBadge').textContent = currentUser.name + ' • ' + currentUser.id;
+      initBoard();
+    }
+    function showSection(s) {
+      document.getElementById('sec-chat').classList.toggle('hidden', s !== 'chat');
+      document.getElementById('sec-games').classList.toggle('hidden', s !== 'games');
+    }
+    function findPartner() {
+      const names = ['سارة', 'خالد', 'ريم', 'فهد'];
+      const p = names[Math.floor(Math.random() * names.length)];
+      document.getElementById('chatLog').innerHTML = `<div class="text-[#01E2D6] text-xs">تم الربط مع ${p}</div>`;
+    }
+    function sendMsg(e) {
+      e.preventDefault();
+      const i = document.getElementById('msgInput');
+      const t = i.value.trim(); if (!t) return;
+      const log = document.getElementById('chatLog');
+      log.innerHTML += `<div class="bg-[#1C172F] px-3 py-2 rounded-xl text-xs">${t.replace(/</g,'&lt;')}</div>`;
+      i.value = ''; log.scrollTop = log.scrollHeight;
+    }
+    function initBoard() {
+      board = Array(9).fill(''); turn = 'X';
+      document.getElementById('gameStatus').textContent = 'الدور: X';
+      renderBoard();
+    }
+    function renderBoard() {
+      const el = document.getElementById('board');
+      el.innerHTML = board.map((v,i)=>`<button onclick="play(${i})" class="h-16 rounded-xl bg-[#0A0B14] border border-white/10 text-xl font-black text-[#01E2D6]">${v}</button>`).join('');
+    }
+    function play(i) {
+      if (board[i]) return;
+      board[i] = turn;
+      const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      const won = wins.some(([a,b,c])=>board[a]&&board[a]===board[b]&&board[a]===board[c]);
+      document.getElementById('gameStatus').textContent = won ? `الفائز: ${turn}` : `الدور: ${turn==='X'?'O':'X'}`;
+      turn = turn === 'X' ? 'O' : 'X';
+      renderBoard();
+    }
+    if (currentUser) boot();
+  </script>
+</body>
+</html>
